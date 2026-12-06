@@ -1,125 +1,45 @@
-# Michel Massad
-# Monocular Two-View Pose Estimation
+# Two-View Camera Pose Estimation
 
-This repository contains a **monocular two-view pose estimation pipeline** built using classical computer vision methods.  
-Given **two RGB images** and **camera intrinsics**, the system estimates the **relative rotation and translation (up to scale)** between the camera views.
+Estimate the relative rotation and translation direction between two images of the same scene using camera calibration and classical computer vision. Developed as an Advanced Robotics course project.
 
-This project was developed as part of a **Navigation / Robotics course**.
-A lot of time was spent on robustness, evaluation, debugging tools, and understanding failure cases.
+## Pipeline
 
----
+1. Resize images and scale the camera intrinsics.
+2. Extract SIFT features and match descriptors with an adaptive ratio test and mutual-match checks.
+3. Estimate an essential matrix with USAC_MAGSAC.
+4. Recover relative camera pose and reject estimates with too few inliers.
 
-## What This Project Does
+The output is a 3 × 3 rotation matrix and a translation direction. Absolute distance cannot be recovered from these two monocular views alone. Distortion correction is not applied by the final script.
 
-- Takes **two images from the same camera**
-- Uses **calibrated intrinsics** (or estimated ones if needed)
-- Estimates:
-  - Relative **rotation matrix**
-  - Relative **translation direction** (monocular → no absolute scale)
-- Includes **evaluation tools**, **calibration support**, **video testing**, and **ArUco-based ground truth comparison**
+## Run the final submission
 
-This is **not full SLAM** and **not VO over time** — it’s a clean, controlled two-view geometry pipeline.
-
----
-
-## Core Pipeline
-
-1. Load images (image mode or video frames)
-2. **area-based downscaling** (camera-agnostic)
-3. Convert to grayscale
-4. Extract features (ORB and SIFT were both tested)
-5. Descriptor matching:
-   - KNN matching
-   - Lowe’s ratio test
-   - **Adaptive ratio test**
-   - **symmetric (mutual) matching**
-6. Estimate Essential Matrix using **USAC_MAGSAC**
-7. Recover pose using `cv2.recoverPose`
-8. Sanity checks:
-   - Minimum inliers
-   - Low-confidence warnings
-   - Candidate selection when multiple E matrices are returned
-9. Output final `(R, t)` pose
-
----
-
-## Feature Choices
-
-- **ORB**
-  - Fast
-  - Lightweight
-  - Very sensitive to image resolution
-- **SIFT**
-  - Much more stable across scales
-  - Better rotation accuracy
-  - Slower (~5× compared to ORB)
-
-Both were implemented and **extensively evaluated**, especially under resolution changes.
-
----
-
-## Matching Improvements
-
-Several improvements were added over the basic Lowe’s ratio test:
-
-- **Adaptive ratio threshold**
-  - Based on median descriptor distance
-  - Adjusted using distance dispersion
-- **Adaptive symmetry selection**
-  - Uses symmetric matching when possible
-  - Falls back to one-way matching if mutual matches are too few
-- Minimum match and inlier logic to avoid unstable poses
-
-These changes significantly reduced catastrophic failures.
-
----
-
-## Camera Calibration
-
-- Supports **multiple calibrated cameras**
-- Calibration stored as `.npz` files
-- Intrinsics are:
-  - Automatically scaled when images are resized
-  - Loaded using key `"K"` (or auto-detected if missing)
-- Distortion parameters are intentionally **not used** (not required by the project)
-
----
-
-## Evaluation & Debugging Tools
-
-This repo includes **a lot of evaluation infrastructure**, not just the final pipeline:
-
-- ArUco-based **ground truth pose estimation**
-- Image-pair batch evaluation
-- CSV export of:
-  - Rotation error
-  - Euler angle error
-  - Translation direction error
-- Video frame-to-frame testing (debugging only)
-- Visual debugging:
-  - Keypoints
-  - Raw matches
-  - Inliers
-  - Epipolar lines
-  - 3D pose visualization
-
-ArUco is **only used for evaluation**, not for pose estimation.
-
----
-
-## Repository Structure (High Level)
-
-- `poseEstimation.py` – Core two-view pose estimation pipeline  
-- `calibration/` – Camera calibration files (`.npz`)  
-- `aruco/` – ArUco pose estimation and comparison tools  
-- `evaluation/` – Batch evaluation, CSV export, analysis scripts  
-- `video_tools/` – Frame-by-frame video testing utilities  
-
-(Some folders may be optional depending on usage.)
-
----
-
-## How to Run (Two Images)
+Use Python 3.10 or later in a virtual environment:
 
 ```bash
-python poseEstimation.py path/to/img1.jpg path/to/img2.jpg path/to/calibration.npz
+python -m pip install -r requirements.txt
+python poseEstimation.py path/to/image1.jpg path/to/image2.jpg calibration/calibration_filtered_iphone.npz
+```
+
+Use calibration from the camera that captured your images. The NPZ file must contain a 3 × 3 matrix under `K`, or another detectable 3 × 3 entry. Supply your own image pair; the repository does not include a complete input dataset.
+
+## Files
+
+| Path | Purpose |
+| --- | --- |
+| `poseEstimation.py` | Final submitted SIFT pipeline and command-line entry point |
+| `calibration/` | Original calibration files, including distinct camera variants |
+| `docs/Robotics_Report.pdf` | Project report |
+| `docs/Robotics_Presentation.pdf` | Project presentation |
+| `docs/aruco-markers/` | Printable markers used for evaluation |
+| `experiments/` | Earlier ORB/SIFT, calibration, video and evaluation scripts |
+| `experiments/code-snapshot/` | Original separate Code snapshot |
+| `results/` | Preserved CSV and spreadsheet evaluation evidence |
+| `archive/` | Distinct legacy implementations and development backups |
+
+Install `requirements-experiments.txt` for the optional plotting and spreadsheet tools. Experimental scripts retain their original assumptions and may require local paths or missing development modules; use the root entry point for the final submission.
+
+## Scope and limitations
+
+Matching depends on texture, overlap, lighting and camera motion. Low parallax, repeated patterns and blur can produce weak estimates. ArUco tools provide comparison measurements; markers are not required by the final pose-estimation pipeline.
+
+The cleanup preserves distinct source versions, calibration data, reports and evaluation results. Identical copies, Python bytecode and an empty accidental file were removed.

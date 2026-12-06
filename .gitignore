@@ -1,12 +1,10 @@
-images/
-VIDEO1/
-VIDEO2/
-*.jpg
-*.jpeg
-*.png
-*.mp4
-*.mov
-*.avi
-*.mkv
-
-*.zip
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+Thumbs.db
+/.idea/
+/.vscode/
+# Keep historical evaluation evidence under results/; ignore new local outputs.
+/outputs/
